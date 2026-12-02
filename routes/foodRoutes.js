@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const {
@@ -6,19 +7,14 @@ const {
     getFoodById,
     analyzeFood
 } = require("../controllers/FoodController");
-if (typeof analyzeFood !== 'function') {
-  console.error("❌ ERROR: analyzeFood handler is undefined in foodRoutes.js!");
-}
+
+const protect = require("../middleware/authMiddleware");
 
 const router = express.Router();
-router.post("/analyze", analyzeFood);
-// Create Food
-router.post("/", createFood);
 
-// Get All Foods
-router.get("/", getAllFoods);
-
-// Get Food By ID
-router.get("/:id", getFoodById);
+router.post("/analyze", protect, analyzeFood);
+router.post("/", protect, createFood);
+router.get("/", protect, getAllFoods);
+router.get("/:id", protect, getFoodById);
 
 module.exports = router;

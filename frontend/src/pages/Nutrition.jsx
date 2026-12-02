@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { color } from 'three/tsl';
 
 export default function Nutrition() {
   const [data, setData] = useState(null);
@@ -128,7 +129,7 @@ export default function Nutrition() {
           <button className="btn-back" onClick={() => navigate('/dashboard')}>
             ← Back to Dashboard
           </button>
-          <h1 style={{ marginTop: '12px', fontSize: '24px' }}>🍎 AI Nutrition Plan</h1>
+          <h1 style={{ marginTop: '12px', fontSize: '24px',color:"#10b981" }}>🍎 AI Nutrition Plan</h1>
         </div>
         <button className="btn-refresh" onClick={fetchNutrition} disabled={loading}>
           {loading ? 'Generating...' : 'Refresh Meal Plan'}
@@ -167,7 +168,7 @@ export default function Nutrition() {
           </div>
 
           {/* Meals List */}
-          <h2>Recommended Today's Meals</h2>
+          <h2 style={{color:"#10b981"}}>Recommended Today's Meals</h2>
           <div className="meals-section">
             {data.meals?.map((meal, index) => (
               <div key={index} className="meal-card">

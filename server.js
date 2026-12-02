@@ -11,14 +11,20 @@ const userProfileRoutes = require("./routes/userProfileRoutes");
 const foodRoutes = require("./routes/foodRoutes");
 const app = express();
 const nutritionRoutes = require('./routes/nutrition');
+const dashboardRoutes = require("./routes/dashboardRoutes");
+
 console.log("🔑 Gemini Key Loaded:", process.env.GEMINI_API_KEY ? "Yes" : "No");
 app.use(cors());
 app.use(express.json());
 app.use("/api/users", userRoutes);
+app.get("/api/test", (req, res) => {
+  res.send("Backend API is working!");
+});
 app.use("/api/profiles", userProfileRoutes);
 app.use("/api/foods", foodRoutes);
 app.use('/api/nutrition', nutritionRoutes);
 app.use("/api/exercise", exerciseRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 app.get("/", (req, res) => {
     res.json({

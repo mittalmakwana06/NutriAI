@@ -11,7 +11,7 @@ export default function FoodAnalysis() {
   const navigate = useNavigate();
 
   // Image File Handling
-  const handleImageChange = (e) => {
+  const handleImageChange = (e) => {  
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
@@ -36,6 +36,7 @@ export default function FoodAnalysis() {
 
     try {
       const token = localStorage.getItem('token');
+      
       const res = await axios.post(
         'http://localhost:5000/api/foods/analyze',
         {
@@ -52,6 +53,49 @@ export default function FoodAnalysis() {
     }
   };
 
+ const handleSaveToDashboard = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Token nahi mila! Please dobara login karein.");
+      navigate("/login");
+      return;
+    }
+//const token = localStorage.getItem("token");
+
+console.log("Token exists:", !!token);
+console.log("Token parts:", token?.split(".").length);
+    await axios.post(
+      "http://localhost:5000/api/foods",
+      {
+        name: result?.name || result?.foodName,
+        calories: result?.calories,
+        protein: result?.protein,
+        carbohydrates: result?.carbs || result?.carbohydrates,
+        fats: result?.fat || result?.fats,
+        servingSize: result?.servingSize || "1 serving"
+      },
+      {
+        headers: { 
+          Authorization: `Bearer ${token}` // Yahan Bearer space token hona zaroori hai
+        }
+      }
+    );
+
+    alert("Food added successfully to your dashboard!");
+    navigate("/dashboard");
+  } catch (error) {
+    console.error("Error saving food:", error);
+    console.log("Status:", error.response?.status);
+  console.log("Backend error:", error.response?.data);
+    if (error.response?.status === 401) {
+      alert("Unauthorized: Token invalid ya expire hai.");
+    } else {
+      alert("Food save karne me error aaya.");
+    }
+  }
+};
   return (
     <div className="fa-container">
       <style>{`
@@ -187,17 +231,27 @@ export default function FoodAnalysis() {
                 <div style={{ fontSize: '12px' }}>Protein</div>
               </div>
               <div className="macro-item">
-                <div className="macro-val">{result.carbs}g</div>
+                <h2 className="macro-val">{result?.carbs ?? result?.carbohydrates ?? 0}g</h2>
                 <div style={{ fontSize: '12px' }}>Carbs</div>
               </div>
+
               <div className="macro-item">
-                <div className="macro-val">{result.fat}g</div>
+                <h2 className="macro-val">{result?.fat ?? result?.fats ?? 0}g</h2>
                 <div style={{ fontSize: '12px' }}>Fat</div>
               </div>
             </div>
 
             <p><strong>Rating:</strong> {result.healthRating}</p>
             <p style={{ fontSize: '14px', color: '#cbd5e1' }}>{result.summary}</p>
+
+           {result && (
+  <button 
+    onClick={handleSaveToDashboard}
+    className="mt-4 bg-green-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-green-700"
+  >
+    ➕ Add to Today's Dashboard Log
+  </button>
+)}
           </div>
         )}
       </div>

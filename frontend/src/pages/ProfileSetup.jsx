@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -12,9 +13,9 @@ export default function ProfileSetup() {
     weight: "",
     activityLevel: "",
     fitnessGoal: "",
-    fitnessLevel: "",
-    workoutDays: "",
-    workoutLocation: "",
+    fitnessLevel: "beginner",
+    workoutDays: "3",
+    workoutLocation: "gym",
     dietType: "",
     allergies: "",
     dietaryRestrictions: "",
@@ -24,43 +25,93 @@ export default function ProfileSetup() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (loading) return;
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first.");
+      navigate("/login");
+      return;
+    }
+
     setLoading(true);
 
     const payload = {
-      age: formData.age ? Number(formData.age) : null,
-      gender: formData.gender || null,
-      height: formData.height ? Number(formData.height) : null,
-      weight: formData.weight ? Number(formData.weight) : null,
-      activityLevel: formData.activityLevel || null,
-      fitnessGoal: formData.fitnessGoal || null,
-      fitnessLevel: formData.fitnessLevel || null,
-      workoutDays: formData.workoutDays ? Number(formData.workoutDays) : null,
-      workoutLocation: formData.workoutLocation || null,
-      dietType: formData.dietType || null,
+      age: Number(formData.age),
+      gender: formData.gender,
+
+      height: formData.height
+        ? Number(formData.height)
+        : null,
+
+      weight: formData.weight
+        ? Number(formData.weight)
+        : null,
+
+      activityLevel: formData.activityLevel,
+      fitnessGoal: formData.fitnessGoal,
+
+      fitnessLevel: formData.fitnessLevel || "beginner",
+
+      workoutDays: Number(formData.workoutDays || 3),
+
+      workoutLocation: formData.workoutLocation || "gym",
+
+      dietType: formData.dietType,
+
       allergies: formData.allergies
-        ? formData.allergies.split(",").map((s) => s.trim()).filter(Boolean)
+        ? formData.allergies
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
         : [],
+
       dietaryRestrictions: formData.dietaryRestrictions
-        ? formData.dietaryRestrictions.split(",").map((s) => s.trim()).filter(Boolean)
+        ? formData.dietaryRestrictions
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
         : [],
     };
 
     try {
-      const token = localStorage.getItem("token");
-      await axios.post("http://localhost:5000/api/profiles", payload, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      navigate("/my-profile");
+      const response = await axios.post(
+        "http://localhost:5000/api/profiles",
+        payload,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.data.success) {
+        alert("Profile saved successfully!");
+        navigate("/my-profile");
+      }
     } catch (error) {
-      console.error("Profile save error:", error.response?.data || error);
-      alert("Error saving profile. Please try again.");
+      console.error(
+        "Profile save error:",
+        error.response?.data || error
+      );
+
+      const errorMessage =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "Error saving profile. Please try again.";
+
+      alert(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -68,7 +119,6 @@ export default function ProfileSetup() {
 
   return (
     <div className="ps-container">
-      {/* Component-Level Embedded Styles (No External File Needed) */}
       <style>{`
         .ps-container {
           min-height: 100vh;
@@ -190,45 +240,65 @@ export default function ProfileSetup() {
           font-weight: 700;
         }
 
+        .ps-btn-submit:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
         @media (max-width: 600px) {
           .ps-grid {
             grid-template-columns: 1fr;
+          }
+
+          .ps-card {
+            padding: 22px;
           }
         }
       `}</style>
 
       <div className="ps-card">
-        {/* Header */}
+
         <div className="ps-header">
           <h1>Complete Your Profile</h1>
           <p>
-            Tell us about yourself so NutriAI can create personalized nutrition and fitness recommendations.
+            Tell us about yourself so NutriAI can create
+            personalized nutrition and fitness recommendations.
           </p>
         </div>
 
         <form onSubmit={handleSubmit}>
+
           {/* Personal Information */}
-          <div className="ps-section-title">Personal Information</div>
+
+          <div className="ps-section-title">
+            Personal Information
+          </div>
+
           <div className="ps-grid">
+
             <div className="ps-field">
-              <label>Age</label>
+              <label>Age *</label>
               <input
                 type="number"
                 name="age"
                 value={formData.age}
                 onChange={handleChange}
-                placeholder="e.g. 25 (optional)"
+                placeholder="e.g. 25"
+                min="1"
+                max="120"
+                required
               />
             </div>
 
             <div className="ps-field">
-              <label>Gender</label>
+              <label>Gender *</label>
               <select
                 name="gender"
                 value={formData.gender}
                 onChange={handleChange}
+                required
               >
-                <option value="">Select Gender (optional)</option>
+                <option value="">Select Gender</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
@@ -242,7 +312,8 @@ export default function ProfileSetup() {
                 name="height"
                 value={formData.height}
                 onChange={handleChange}
-                placeholder="e.g. 170 (optional)"
+                placeholder="e.g. 170"
+                min="1"
               />
             </div>
 
@@ -253,40 +324,52 @@ export default function ProfileSetup() {
                 name="weight"
                 value={formData.weight}
                 onChange={handleChange}
-                placeholder="e.g. 65 (optional)"
+                placeholder="e.g. 65"
+                min="1"
               />
             </div>
+
           </div>
 
           {/* Fitness Information */}
-          <div className="ps-section-title">Fitness Information</div>
+
+          <div className="ps-section-title">
+            Fitness Information
+          </div>
+
           <div className="ps-grid">
+
             <div className="ps-field">
-              <label>Activity Level</label>
+              <label>Activity Level *</label>
               <select
                 name="activityLevel"
                 value={formData.activityLevel}
                 onChange={handleChange}
+                required
               >
-                <option value="">Select Activity Level (optional)</option>
+                <option value="">Select Activity Level</option>
                 <option value="sedentary">Sedentary</option>
-                <option value="lightly_active">Lightly Active</option>
-                <option value="moderately_active">Moderately Active</option>
+                <option value="light">Lightly Active</option>
+                <option value="moderate">Moderately Active</option>
+                <option value="active">Active</option>
                 <option value="very_active">Very Active</option>
               </select>
             </div>
 
             <div className="ps-field">
-              <label>Fitness Goal</label>
+              <label>Fitness Goal *</label>
               <select
                 name="fitnessGoal"
                 value={formData.fitnessGoal}
                 onChange={handleChange}
+                required
               >
-                <option value="">Select Fitness Goal (optional)</option>
+                <option value="">Select Fitness Goal</option>
                 <option value="weight_loss">Weight Loss</option>
+                <option value="weight_gain">Weight Gain</option>
                 <option value="muscle_gain">Muscle Gain</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="maintain_weight">Maintain Weight</option>
+                <option value="general_fitness">General Fitness</option>
               </select>
             </div>
 
@@ -297,7 +380,6 @@ export default function ProfileSetup() {
                 value={formData.fitnessLevel}
                 onChange={handleChange}
               >
-                <option value="">Select Fitness Level (optional)</option>
                 <option value="beginner">Beginner</option>
                 <option value="intermediate">Intermediate</option>
                 <option value="advanced">Advanced</option>
@@ -311,7 +393,7 @@ export default function ProfileSetup() {
                 value={formData.workoutDays}
                 onChange={handleChange}
               >
-                <option value="">Select Days (optional)</option>
+                <option value="0">0 Days</option>
                 <option value="1">1 Day</option>
                 <option value="2">2 Days</option>
                 <option value="3">3 Days</option>
@@ -329,7 +411,6 @@ export default function ProfileSetup() {
                 value={formData.workoutLocation}
                 onChange={handleChange}
               >
-                <option value="">Select Location (optional)</option>
                 <option value="gym">Gym</option>
                 <option value="home">Home</option>
                 <option value="outdoor">Outdoor</option>
@@ -337,24 +418,34 @@ export default function ProfileSetup() {
             </div>
 
             <div className="ps-field">
-              <label>Diet Type</label>
+              <label>Diet Type *</label>
               <select
                 name="dietType"
                 value={formData.dietType}
                 onChange={handleChange}
+                required
               >
-                <option value="">Select Diet Type (optional)</option>
+                <option value="">Select Diet Type</option>
                 <option value="vegetarian">Vegetarian</option>
                 <option value="non_vegetarian">Non-Vegetarian</option>
                 <option value="vegan">Vegan</option>
-                <option value="keto">Keto</option>
+                <option value="eggetarian">Eggetarian</option>
               </select>
             </div>
+
           </div>
 
           {/* Dietary Information */}
-          <div className="ps-section-title">Dietary Information</div>
-          <div className="ps-grid" style={{ gridTemplateColumns: "1fr" }}>
+
+          <div className="ps-section-title">
+            Dietary Information
+          </div>
+
+          <div
+            className="ps-grid"
+            style={{ gridTemplateColumns: "1fr" }}
+          >
+
             <div className="ps-field">
               <label>Allergies</label>
               <input
@@ -362,9 +453,11 @@ export default function ProfileSetup() {
                 name="allergies"
                 value={formData.allergies}
                 onChange={handleChange}
-                placeholder="e.g. peanuts, milk, soy (optional)"
+                placeholder="e.g. peanuts, milk, soy"
               />
-              <span className="ps-help">Separate multiple allergies with commas.</span>
+              <span className="ps-help">
+                Separate multiple allergies with commas.
+              </span>
             </div>
 
             <div className="ps-field">
@@ -374,21 +467,28 @@ export default function ProfileSetup() {
                 name="dietaryRestrictions"
                 value={formData.dietaryRestrictions}
                 onChange={handleChange}
-                placeholder="e.g. low sugar, low salt (optional)"
+                placeholder="e.g. low sugar, low salt"
               />
-              <span className="ps-help">Separate multiple restrictions with commas.</span>
+              <span className="ps-help">
+                Separate multiple restrictions with commas.
+              </span>
             </div>
+
           </div>
 
           {/* Buttons */}
+
           <div className="ps-btn-group">
+
             <button
               type="button"
               className="ps-btn-cancel"
               onClick={() => navigate(-1)}
+              disabled={loading}
             >
               Cancel
             </button>
+
             <button
               type="submit"
               className="ps-btn-submit"
@@ -396,7 +496,9 @@ export default function ProfileSetup() {
             >
               {loading ? "Saving..." : "Save & Continue"}
             </button>
+
           </div>
+
         </form>
       </div>
     </div>

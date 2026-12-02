@@ -1,57 +1,73 @@
+
 import { useEffect, useState } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
-import axios from "axios";
+import { useNavigate, useLocation } from "react-router-dom";
 import "./Dashboard.css";
 
 function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isActive = (path) => location.pathname === path;
-
+  const [summary, setSummary] = useState(null);
+  const [foods, setFoods] = useState([]);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [foodLoading, setFoodLoading] = useState(true);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
     const token = localStorage.getItem("token");
 
-    if (!savedUser || !token) {
+    if (!token) {
       navigate("/login");
       return;
     }
 
-    setUser(JSON.parse(savedUser));
-
-    // Get health profile from backend
-    const getProfile = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:5000/api/profiles",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        // Express backend data structure check
-        setProfile(response.data?.data || response.data);
-      } catch (error) {
-        console.error("Profile fetch error:", error);
-
-        if (error.response?.status === 404) {
-          setProfile(null);
+    // Today's nutrition summary
+    fetch("http://localhost:5000/api/foods/today-summary", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text());
         }
-      } finally {
-        setProfileLoading(false);
-      }
-    };
+        return res.json();
+      })
+      .then((data) => setSummary(data))
+      .catch((err) => {
+        console.error("Summary fetch error:", err);
+        setSummary({
+          calories: { target: 1820, consumed: 0 },
+          protein: { target: 104, consumed: 0 },
+          water: { target: 2.3, consumed: 0 },
+        });
+      });
 
-    getProfile();
+    // Fetch saved foods
+    fetch("http://localhost:5000/api/foods", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text());
+        }
+        return res.json();
+      })
+      .then((data) => {
+        setFoods(Array.isArray(data) ? data : data.foods || []);
+      })
+      .catch((err) => {
+        console.error("Food list fetch error:", err);
+        setFoods([]);
+      })
+      .finally(() => setFoodLoading(false));
   }, [navigate]);
+
+  const isActive = (path) => location.pathname === path;
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -63,23 +79,46 @@ function Dashboard() {
     setMenuOpen(false);
   };
 
-  // Helper values for Stats (Profile data standard BMR/Macro fallback)
-  const caloriesGoal = profile?.dailyCalories || profile?.targetCalories || (profile?.weight ? Math.round(profile.weight * 28) : 2000);
-  const proteinGoal = profile?.proteinGoal || (profile?.weight ? Math.round(profile.weight * 1.6) : 112);
-  const waterIntake = profile?.waterIntake || (profile?.weight ? (profile.weight * 0.035).toFixed(1) : 2.5);
+  const caloriesGoal =
+    profile?.dailyCalories ||
+    profile?.targetCalories ||
+    (profile?.weight ? Math.round(profile.weight * 28) : 2000);
 
-  if (!user) {
-    return <div className="loading">Loading...</div>;
-  }
+  const proteinGoal =
+    profile?.proteinGoal ||
+    (profile?.weight ? Math.round(profile.weight * 1.6) : 112);
+
+  const waterIntake =
+    profile?.waterIntake ||
+    (profile?.weight ? (profile.weight * 0.035).toFixed(1) : 2.5);
+
+  // Filter only today's foods
+  const todayFoods = foods.filter((food) => {
+    const foodDate = new Date(food.date || food.createdAt);
+
+    return (
+      !isNaN(foodDate.getTime()) &&
+      foodDate.toDateString() === new Date().toDateString()
+    );
+  });
+
+  // Today's food totals
+  const totalCalories = todayFoods.reduce(
+    (total, food) => total + Number(food.calories || 0),
+    0
+  );
+
+  const totalProtein = todayFoods.reduce(
+    (total, food) => total + Number(food.protein || 0),
+    0
+  );
 
   return (
     <div className="dashboard">
 
       {/* Mobile Header */}
       <header className="mobile-header">
-        <div className="mobile-logo">
-          🥗 NutriAI
-        </div>
+        <div className="mobile-logo">🥗 NutriAI</div>
 
         <button
           className="hamburger"
@@ -99,13 +138,11 @@ function Dashboard() {
 
       {/* Sidebar */}
       <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
-
         <div className="logo">
           🥗 <span>NutriAI</span>
         </div>
 
         <div className="menu">
-
           <button
             className="menu-item active"
             onClick={closeMenu}
@@ -124,7 +161,7 @@ function Dashboard() {
           </button>
 
           <button
-            onClick={() => navigate('/nutrition')}
+            onClick={() => navigate("/nutrition")}
             className="sidebar-btn menu-item"
           >
             🍎 Nutrition
@@ -132,25 +169,24 @@ function Dashboard() {
 
           <button
             className="menu-item"
-            onClick={() => navigate('/FoodAnalysis')}
+            onClick={() => navigate("/FoodAnalysis")}
           >
             🥗 Food Analysis
           </button>
 
           <button
             className="menu-item"
-            onClick={() => navigate('/ExerciseRecommendation')}
+            onClick={() => navigate("/ExerciseRecommendation")}
           >
             💪 Exercise
           </button>
 
           <button
             className="menu-item"
-            onClick={() => navigate('/Settings')}
+            onClick={() => navigate("/Settings")}
           >
             ⚙️ Settings
           </button>
-
         </div>
 
         <button
@@ -159,7 +195,6 @@ function Dashboard() {
         >
           🚪 Logout
         </button>
-
       </aside>
 
       {/* Main Content */}
@@ -167,69 +202,238 @@ function Dashboard() {
 
         {/* Topbar */}
         <header className="topbar">
-
           <div className="welcome">
-            <h1>
-              Welcome, {user.name} 👋
-            </h1>
-
-            <p>
-              Your personalized health dashboard
-            </p>
+            <h1>Welcome, {user?.name || "User"}</h1>
+            <p>Your personalized health dashboard</p>
           </div>
 
           <div className="profile">
-
             <div className="avatar">
-              {user.name.charAt(0).toUpperCase()}
+              {(user?.name || "User").charAt(0).toUpperCase()}
             </div>
 
             <div>
-              <strong>{user.name}</strong>
-              <small>{user.email}</small>
+              <strong>{user?.name || "User"}</strong>
+              <small>{user?.email || "No email available"}</small>
             </div>
-
           </div>
-
         </header>
 
-        {/* Dynamic Stats Section */}
-        <section className="stats">
+        {/* Today's Consumed Data Progress Cards */}
+        <div className="grid grid-cols-3 gap-4 my-6">
 
-          <div className="stat-card">
-            <div className="stat-icon">🔥</div>
-            <div onClick={() => navigate('/my-profile')} className="cursor-pointer">
-              <p>Daily Calories</p>
-              <h2>{profileLoading ? "..." : `${caloriesGoal} kcal`}</h2>
+          {/* Calories */}
+          <div className="bg-gray-800/60 p-5 rounded-xl border border-gray-700">
+            <h3 className="text-gray-400 text-sm">
+              Daily Calories
+            </h3>
+
+            <p className="text-2xl font-bold mt-1 text-white">
+              {summary?.calories?.consumed || 0} /
+              {" "}
+              {summary?.calories?.target || caloriesGoal} kcal
+            </p>
+
+            <div className="w-full bg-gray-700 h-2 rounded-full mt-3">
+              <div
+                className="bg-orange-500 h-2 rounded-full"
+                style={{
+                  width: `${
+                    Math.min(
+                      ((summary?.calories?.consumed || 0) /
+                        (summary?.calories?.target || caloriesGoal)) *
+                        100,
+                      100
+                    )
+                  }%`,
+                }}
+              ></div>
             </div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-icon">🥩</div>
-            <div onClick={() => navigate('/my-profile')} className="cursor-pointer">
-              <p>Protein Goal</p>
-              <h2>{profileLoading ? "..." : `${proteinGoal} g`}</h2>
+          {/* Protein */}
+          <div className="bg-gray-800/60 p-5 rounded-xl border border-gray-700">
+            <h3 className="text-gray-400 text-sm">
+              Protein Goal
+            </h3>
+
+            <p className="text-2xl font-bold mt-1 text-white">
+              {summary?.protein?.consumed || 0} /
+              {" "}
+              {summary?.protein?.target || proteinGoal} g
+            </p>
+
+            <div className="w-full bg-gray-700 h-2 rounded-full mt-3">
+              <div
+                className="bg-red-500 h-2 rounded-full"
+                style={{
+                  width: `${
+                    Math.min(
+                      ((summary?.protein?.consumed || 0) /
+                        (summary?.protein?.target || proteinGoal)) *
+                        100,
+                      100
+                    )
+                  }%`,
+                }}
+              ></div>
             </div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-icon">💧</div>
-            <div onClick={() => navigate('/my-profile')} className="cursor-pointer">
-              <p>Water Intake</p>
-              <h2>{profileLoading ? "..." : `${waterIntake} L`}</h2>
+          {/* Water */}
+          <div className="bg-gray-800/60 p-5 rounded-xl border border-gray-700">
+            <h3 className="text-gray-400 text-sm">
+              Water Intake
+            </h3>
+
+            <p className="text-2xl font-bold mt-1 text-white">
+              {summary?.water?.consumed || 0} /
+              {" "}
+              {summary?.water?.target || waterIntake} L
+            </p>
+
+            <div className="w-full bg-gray-700 h-2 rounded-full mt-3">
+              <div
+                className="bg-blue-500 h-2 rounded-full"
+                style={{
+                  width: `${
+                    Math.min(
+                      ((summary?.water?.consumed || 0) /
+                        (summary?.water?.target || waterIntake)) *
+                        100,
+                      100
+                    )
+                  }%`,
+                }}
+              ></div>
             </div>
           </div>
+        </div>
 
+        {/* Today's Food Log */}
+        <section className="bg-gray-800/60 p-5 rounded-xl border border-gray-700 my-6">
+
+          <div className="flex justify-between items-center flex-wrap gap-3 mb-5">
+            <div>
+              <h2 className="text-xl font-bold text-white">
+                🍽️ Today's Food Log
+              </h2>
+
+              <p className="text-gray-400 text-sm mt-1">
+                Your saved food details for today
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate("/FoodAnalysis")}
+              className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg"
+            >
+              + Add Food
+            </button>
+          </div>
+
+          {foodLoading ? (
+            <p className="text-gray-400 text-center py-6">
+              Loading foods...
+            </p>
+          ) : todayFoods.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="text-4xl mb-3">🥗</div>
+
+              <h3 className="text-white font-semibold">
+                No Food Added Today
+              </h3>
+
+              <p className="text-gray-400 text-sm mt-2">
+                Add your food from Food Analysis to see it here.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-3">
+                {todayFoods.map((food) => (
+                  <div
+                    key={food._id}
+                    className="flex justify-between items-center flex-wrap gap-3 p-4 rounded-lg bg-gray-900/70 border border-gray-700"
+                  >
+                    <div>
+                      <h3 className="text-white font-semibold">
+                        {food.name}
+                      </h3>
+
+                      <p className="text-gray-400 text-sm mt-1">
+                        {food.servingSize || "1 serving"}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-5">
+                      <div>
+                        <p className="text-orange-400 font-semibold">
+                          {food.calories || 0} kcal
+                        </p>
+                        <p className="text-gray-500 text-xs">
+                          Calories
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-red-400 font-semibold">
+                          {food.protein || 0} g
+                        </p>
+                        <p className="text-gray-500 text-xs">
+                          Protein
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Today's Total */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+
+                <div className="bg-gray-900/80 p-4 rounded-lg">
+                  <p className="text-gray-400 text-sm">
+                    Total Foods
+                  </p>
+                  <h3 className="text-white text-xl font-bold mt-1">
+                    {todayFoods.length}
+                  </h3>
+                </div>
+
+                <div className="bg-gray-900/80 p-4 rounded-lg">
+                  <p className="text-gray-400 text-sm">
+                    Total Calories
+                  </p>
+                  <h3 className="text-orange-400 text-xl font-bold mt-1">
+                    {totalCalories} kcal
+                  </h3>
+                </div>
+
+                <div className="bg-gray-900/80 p-4 rounded-lg">
+                  <p className="text-gray-400 text-sm">
+                    Total Protein
+                  </p>
+                  <h3 className="text-red-400 text-xl font-bold mt-1">
+                    {totalProtein} g
+                  </h3>
+                </div>
+
+              </div>
+            </>
+          )}
         </section>
 
         {/* Quick Actions */}
         <section className="quick-section">
-
           <h2>Quick Actions</h2>
 
           <div className="action-grid">
 
-            <button className="action-card" onClick={() => navigate('/nutrition')}>
+            <button
+              className="action-card"
+              onClick={() => navigate("/nutrition")}
+            >
               <span>🍎</span>
               <div>
                 <h3>Nutrition Recommendation</h3>
@@ -237,7 +441,10 @@ function Dashboard() {
               </div>
             </button>
 
-            <button className="action-card" onClick={() => navigate('/FoodAnalysis')}>
+            <button
+              className="action-card"
+              onClick={() => navigate("/FoodAnalysis")}
+            >
               <span>🥗</span>
               <div>
                 <h3>Food Analysis</h3>
@@ -245,7 +452,10 @@ function Dashboard() {
               </div>
             </button>
 
-            <button className="action-card" onClick={() => navigate('/ExerciseRecommendation')}>
+            <button
+              className="action-card"
+              onClick={() => navigate("/ExerciseRecommendation")}
+            >
               <span>💪</span>
               <div>
                 <h3>Exercise Recommendations</h3>
@@ -254,11 +464,9 @@ function Dashboard() {
             </button>
 
           </div>
-
         </section>
 
       </main>
-
     </div>
   );
 }

@@ -1,6 +1,9 @@
 const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
+    console.log("🔥 AUTH MIDDLEWARE RUNNING");
+    console.log("AUTH HEADER:", !!req.headers.authorization);
+
     try {
         const authHeader = req.headers.authorization;
 
@@ -18,14 +21,20 @@ const protect = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
+        console.log("✅ DECODED USER:", decoded);
+
         req.user = decoded;
+
+        console.log("✅ REQ.USER SET:", req.user);
 
         next();
 
     } catch (error) {
+        console.error("❌ JWT ERROR:", error.name, error.message);
+
         return res.status(401).json({
             success: false,
-            message: "Invalid or expired token"
+            message: error.message
         });
     }
 };

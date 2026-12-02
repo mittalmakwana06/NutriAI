@@ -1,6 +1,6 @@
 const redis = require("../config/redis");
 const { generateAIResponse } = require("../services/aiService");
-
+const FoodLog = require("../models/FoodLog");
 const CACHE_EXPIRATION = 86400 * 7; // 7 Days
 
 const analyzeFood = async (req, res) => {
@@ -16,10 +16,10 @@ const analyzeFood = async (req, res) => {
       return res.status(500).json({ message: "Server error: GEMINI_API_KEY environment variable missing hai." });
     }
 
-    // Cache key generation
+  
     const cacheKey = foodInput ? `food_analysis:${foodInput.trim().toLowerCase()}` : null;
 
-    // 1. Redis Cache Lookup (Safe check)
+    // 1. Redis Cache Lookup
     if (cacheKey) {
       try {
         if (redis.status === 'ready') {
@@ -130,9 +130,69 @@ try {
   }
 };
 
+const createFood = async (req, res) => {
+  try {
+    const food = await FoodLog.create({
+      userId: req.user.userId,
+      foodName: req.body.foodName || req.body.name,
+      calories: Number(req.body.calories) || 0,
+      protein: Number(req.body.protein) || 0,
+      carbs: Number(req.body.carbs ?? req.body.carbohydrates) || 0,
+      fat: Number(req.body.fat ?? req.body.fats) || 0,
+      portionSize:
+        req.body.portionSize || req.body.servingSize || "1 serving",
+      loggedAt: new Date()
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Food saved successfully",
+      food
+    });
+  } catch (error) {
+    console.error("Save food error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+const getAllFoods = async (req, res) => {
+  try {
+    const foods = await FoodLog.find({
+      userId: req.user.userId
+    }).sort({ loggedAt: -1 });
+
+    res.json({ success: true, foods });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getFoodById = async (req, res) => {
+  try {
+    const food = await FoodLog.findOne({
+      _id: req.params.id,
+      userId: req.user.userId
+    });
+
+    if (!food) {
+      return res.status(404).json({
+        success: false,
+        message: "Food log not found"
+      });
+    }
+
+    res.json({ success: true, food });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   analyzeFood,
-  createFood: async (req, res) => {},
-  getAllFoods: async (req, res) => {},
-  getFoodById: async (req, res) => {}
+  createFood,
+  getAllFoods,
+  getFoodById
 };

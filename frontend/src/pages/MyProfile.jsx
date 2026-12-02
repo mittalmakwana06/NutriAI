@@ -118,7 +118,6 @@ function MyProfile() {
           {/* Fitness Information */}
           <section className="profile-section">
             <h2>💪 Fitness Information</h2>
-
             <div className="profile-grid">
               <div className="profile-info">
                 <span>Activity Level</span>

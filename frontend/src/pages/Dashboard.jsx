@@ -24,7 +24,7 @@ function Dashboard() {
     }
 
     // Today's nutrition summary
-    fetch("http://localhost:5000/api/foods/today-summary", {
+    fetch("https://nutriai-1-17bo.onrender.com/api/foods/today-summary", {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -46,7 +46,7 @@ function Dashboard() {
       });
 
     // Fetch saved foods
-    fetch("http://localhost:5000/api/foods", {
+    fetch("https://nutriai-1-17bo.onrender.com/api/foods", {
       headers: {
         Authorization: `Bearer ${token}`,
       },

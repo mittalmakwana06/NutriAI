@@ -19,7 +19,7 @@ const ExerciseRecommendation = () => {
     try {
       const token = localStorage.getItem('token');
       const res = await axios.post(
-        'http://localhost:5000/api/exercise/recommend',
+        'https://nutriai-1-17bo.onrender.com/api/exercise/recommend',
         {
           calories: Number(calories) || 300,
           goal,

@@ -15,7 +15,7 @@ export default function Nutrition() {
   try {
     const token = localStorage.getItem('token');
     // Cache bust karne ke liye timestamp query parameter add karein
-    const res = await axios.get(`http://localhost:5000/api/nutrition/recommendation?t=${Date.now()}`, {
+    const res = await axios.get(`https://nutriai-1-17bo.onrender.com/api/nutrition/recommendation?t=${Date.now()}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     setData(res.data);

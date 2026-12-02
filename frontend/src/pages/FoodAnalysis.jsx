@@ -38,7 +38,7 @@ export default function FoodAnalysis() {
       const token = localStorage.getItem('token');
       
       const res = await axios.post(
-        'http://localhost:5000/api/foods/analyze',
+        'https://nutriai-1-17bo.onrender.com/api/foods/analyze',
         {
           foodInput: foodText,
           imageBase64: imagePreview,
@@ -67,7 +67,7 @@ export default function FoodAnalysis() {
 console.log("Token exists:", !!token);
 console.log("Token parts:", token?.split(".").length);
     await axios.post(
-      "http://localhost:5000/api/foods",
+      "https://nutriai-1-17bo.onrender.com/api/foods",
       {
         name: result?.name || result?.foodName,
         calories: result?.calories,

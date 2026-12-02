@@ -23,7 +23,7 @@ function MyProfile() {
 
     const fetchProfile = async () => {
       try {
-        const response = await axios.get("http://localhost:5000/api/profiles", {
+        const response = await axios.get("https://nutriai-1-17bo.onrender.com/api/profiles", {
           headers: {
             Authorization: `Bearer ${token}`,
           },

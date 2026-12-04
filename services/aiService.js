@@ -1,9 +1,9 @@
 const generateAIResponse = async (apiKey, contents, options = {}) => {
   // Current stable Gemini model
   const models = [
-    "gemini-3.8-flash",
-    "gemini-3.7-flash"
-  ];
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite"
+];
 
   for (const modelName of models) {
     try {

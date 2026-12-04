@@ -87,7 +87,7 @@ export default function ProfileSetup() {
 
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/profiles",
+        "https://nutriai-1-17bo.onrender.com/api/profiles",
         payload,
         {
           headers: {

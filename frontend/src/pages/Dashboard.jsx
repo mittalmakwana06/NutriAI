@@ -11,12 +11,15 @@ function Dashboard() {
   const [foods, setFoods] = useState([]);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+   const [profileLoading, setProfileLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(true);
+ 
   const [foodLoading, setFoodLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
+    const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
+setUser(savedUser);
 
     if (!token) {
       navigate("/login");
@@ -24,7 +27,7 @@ function Dashboard() {
     }
 
     // Today's nutrition summary
-    fetch("http://localhost:5000/api/foods/today-summary", {
+   fetch("https://nutriai-1-17bo.onrender.com/api/foods/today-summary", {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -46,7 +49,7 @@ function Dashboard() {
       });
 
     // Fetch saved foods
-    fetch("http://localhost:5000/api/foods", {
+    fetch("https://nutriai-1-17bo.onrender.com/api/foods", {
       headers: {
         Authorization: `Bearer ${token}`,
       },

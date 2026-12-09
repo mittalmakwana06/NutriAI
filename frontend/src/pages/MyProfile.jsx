@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./MyProfile.css";
+import { API_BASE_URL } from "../services/api";
 
 function MyProfile() {
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ function MyProfile() {
 
     const fetchProfile = async () => {
       try {
-        const response = await axios.get("https://nutriai-1-17bo.onrender.com/api/profiles", {
+       const response = await axios.get(`${API_BASE_URL}/profiles`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

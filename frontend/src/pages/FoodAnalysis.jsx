@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from "../services/api";
 
 export default function FoodAnalysis() {
   const [foodText, setFoodText] = useState('');
@@ -34,26 +35,27 @@ export default function FoodAnalysis() {
     setError('');
     setResult(null);
 
-    try {
-      const token = localStorage.getItem('token');
+   
+try {
+  const token = localStorage.getItem('token');
 
-      const res = await axios.post(
-        'https://nutriai-1-17bo.onrender.com/api/foods/analyze',
-        {
-          foodInput: foodText,
-          imageBase64: imagePreview,
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setResult(res.data);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Food analysis failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const res = await axios.post(
+    `${API_BASE_URL}/foods/analyze`,
+    {
+      foodInput: foodText,
+      imageBase64: imagePreview,
+    },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
 
- 
+  setResult(res.data);
+} catch (err) {
+  setError(err.response?.data?.message || 'Food analysis failed.');
+} finally {
+  setLoading(false);
+}
+};
+
 const handleSaveToDashboard = async () => {
   try {
     const token = localStorage.getItem("token");
@@ -65,7 +67,7 @@ const handleSaveToDashboard = async () => {
     }
 
     await axios.post(
-      "http://localhost:5000/api/foods",
+      `${API_BASE_URL}/foods`,
       {
         name: result?.name || result?.foodName,
         calories: result?.calories,

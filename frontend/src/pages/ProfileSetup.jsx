@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../services/api";
 
 export default function ProfileSetup() {
   const navigate = useNavigate();
@@ -87,7 +88,7 @@ export default function ProfileSetup() {
 
     try {
       const response = await axios.post(
-        "https://nutriai-1-17bo.onrender.com/api/profiles",
+  `${API_BASE_URL}/profiles`,
         payload,
         {
           headers: {

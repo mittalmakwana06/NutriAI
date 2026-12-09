@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
+import { API_BASE_URL } from "../services/api";
 
 const ExerciseRecommendation = () => {
   const [calories, setCalories] = useState('');
@@ -19,8 +20,8 @@ const ExerciseRecommendation = () => {
     try {
       const token = localStorage.getItem('token');
       const res = await axios.post(
-        'https://nutriai-1-17bo.onrender.com/api/exercise/recommend',
-        {
+  `${API_BASE_URL}/exercise/recommend`,
+  {
           calories: Number(calories) || 300,
           goal,
           fitnessLevel,

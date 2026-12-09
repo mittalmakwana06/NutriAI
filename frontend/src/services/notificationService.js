@@ -1,0 +1,91 @@
+
+import API, { API_BASE_URL } from "./api";
+
+const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+
+// Convert VAPID public key into Uint8Array
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+
+  return Uint8Array.from(
+    [...rawData].map((char) => char.charCodeAt(0))
+  );
+}
+
+// Register service worker
+export const registerServiceWorker = async () => {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("Service Worker is not supported.");
+  }
+
+  return await navigator.serviceWorker.register("/sw.js");
+};
+
+// Subscribe user for push notifications
+export const subscribeToNotifications = async () => {
+  if (!("PushManager" in window)) {
+    throw new Error("Push notifications are not supported.");
+  }
+
+  if (!VAPID_PUBLIC_KEY) {
+    throw new Error("VAPID public key is missing.");
+  }
+
+  const permission = await Notification.requestPermission();
+
+  if (permission !== "granted") {
+    throw new Error("Notification permission was not granted.");
+  }
+
+  const registration = await registerServiceWorker();
+
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+  }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please login first.");
+  }
+
+  await API.post("/notifications/subscribe", subscription.toJSON(), {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return subscription;
+};
+
+// Unsubscribe user
+export const unsubscribeFromNotifications = async () => {
+  const registration = await navigator.serviceWorker.getRegistration();
+
+  if (!registration) return;
+
+  const subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) return;
+
+  const token = localStorage.getItem("token");
+
+  await API.delete("/notifications/unsubscribe", {
+    data: { endpoint: subscription.endpoint },
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  await subscription.unsubscribe();
+};

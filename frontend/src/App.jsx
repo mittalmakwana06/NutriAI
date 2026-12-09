@@ -11,6 +11,8 @@ import Nutrition from "./pages/Nutrition";
 import FoodAnalysis from "./pages/FoodAnalysis";
 import ExerciseRecommendation from "./pages/ExerciseRecommendation";
 import Settings from "./pages/Settings";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsConditions from "./pages/TermsConditions";
 
 function App() {
   const token = localStorage.getItem("token");
@@ -125,8 +127,26 @@ useEffect(() => {
             </Settings>
           }
         />
+        <Route
+  path="/privacy-policy"
+  element={
+    <ProtectedRoute>
+      <PrivacyPolicy />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/terms-conditions"
+  element={
+    <ProtectedRoute>
+      <TermsConditions />
+    </ProtectedRoute>
+  }
+/>
 
       </Routes>
+      
     </BrowserRouter>
   );
 }

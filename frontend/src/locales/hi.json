@@ -1,0 +1,21 @@
+
+{
+  "appName": "न्यूट्रीएआई",
+  "dashboard": "डैशबोर्ड",
+  "foodAnalysis": "भोजन विश्लेषण",
+  "nutrition": "पोषण",
+  "exercise": "व्यायाम",
+  "myProfile": "मेरी प्रोफ़ाइल",
+  "settings": "सेटिंग्स",
+  "logout": "लॉग आउट",
+  "generalSettings": "सामान्य सेटिंग्स",
+  "measurementUnit": "माप की इकाई",
+  "appearance": "दिखावट",
+  "language": "भाषा",
+  "saveSettings": "सेटिंग्स सेव करें",
+  "darkMode": "डार्क मोड",
+  "lightMode": "लाइट मोड",
+  "english": "अंग्रेज़ी",
+  "hindi": "हिंदी",
+  "gujarati": "गुजराती"
+}

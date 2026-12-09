@@ -1,0 +1,21 @@
+
+{
+  "appName": "NutriAI",
+  "dashboard": "Dashboard",
+  "foodAnalysis": "Food Analysis",
+  "nutrition": "Nutrition",
+  "exercise": "Exercise",
+  "myProfile": "My Profile",
+  "settings": "Settings",
+  "logout": "Logout",
+  "generalSettings": "General Settings",
+  "measurementUnit": "Measurement Unit",
+  "appearance": "Appearance",
+  "language": "Language",
+  "saveSettings": "Save Settings",
+  "darkMode": "Dark Mode",
+  "lightMode": "Light Mode",
+  "english": "English",
+  "hindi": "Hindi",
+  "gujarati": "Gujarati"
+}

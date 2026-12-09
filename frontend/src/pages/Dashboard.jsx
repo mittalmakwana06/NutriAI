@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Dashboard.css";
+import { useTranslation } from "react-i18next";
+import { API_BASE_URL } from "../services/api";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -11,15 +13,15 @@ function Dashboard() {
   const [foods, setFoods] = useState([]);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-   const [profileLoading, setProfileLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
- 
+  const { t } = useTranslation();
   const [foodLoading, setFoodLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
-setUser(savedUser);
+    setUser(savedUser);
 
     if (!token) {
       navigate("/login");
@@ -27,7 +29,7 @@ setUser(savedUser);
     }
 
     // Today's nutrition summary
-   fetch("https://nutriai-1-17bo.onrender.com/api/foods/today-summary", {
+   fetch(`${API_BASE_URL}/foods/today-summary`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -49,7 +51,7 @@ setUser(savedUser);
       });
 
     // Fetch saved foods
-    fetch("https://nutriai-1-17bo.onrender.com/api/foods", {
+   fetch(`${API_BASE_URL}/foods`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -60,8 +62,19 @@ setUser(savedUser);
         }
         return res.json();
       })
-      .then((data) => {
-        setFoods(Array.isArray(data) ? data : data.foods || []);
+      .then(data => {
+        const foodList = Array.isArray(data) ? data : data.foods || [];
+
+        console.log("Fetched Food List:", foodList);
+
+        setFoods(foodList.map(food => ({
+          ...food,
+          name: food.foodName || food.name,
+          date: food.loggedAt || food.date || food.createdAt,
+          carbohydrates: food.carbs ?? food.carbohydrates,
+          fats: food.fat ?? food.fats,
+          servingSize: food.portionSize || food.servingSize
+        })));
       })
       .catch((err) => {
         console.error("Food list fetch error:", err);
@@ -140,65 +153,66 @@ setUser(savedUser);
       )}
 
       {/* Sidebar */}
-      <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
-        <div className="logo">
-          🥗 <span>NutriAI</span>
-        </div>
+     
+<aside className={`sidebar ${menuOpen ? "open" : ""}`}>
+  <div className="logo">
+    🥗 <span>NutriAI</span>
+  </div>
 
-        <div className="menu">
-          <button
-            className="menu-item active"
-            onClick={closeMenu}
-          >
-            🏠 Dashboard
-          </button>
+  <div className="menu">
+    <button
+      className="menu-item active"
+      onClick={closeMenu}
+    >
+      🏠 {t("dashboard")}
+    </button>
 
-          <button
-            className="menu-item"
-            onClick={() => {
-              closeMenu();
-              navigate("/my-profile");
-            }}
-          >
-            👤 My Profile
-          </button>
+    <button
+      className="menu-item"
+      onClick={() => {
+        closeMenu();
+        navigate("/my-profile");
+      }}
+    >
+      👤 {t("myProfile")}
+    </button>
 
-          <button
-            onClick={() => navigate("/nutrition")}
-            className="sidebar-btn menu-item"
-          >
-            🍎 Nutrition
-          </button>
+    <button
+      onClick={() => navigate("/nutrition")}
+      className="sidebar-btn menu-item"
+    >
+      🍎 {t("nutrition")}
+    </button>
 
-          <button
-            className="menu-item"
-            onClick={() => navigate("/FoodAnalysis")}
-          >
-            🥗 Food Analysis
-          </button>
+    <button
+      className="menu-item"
+      onClick={() => navigate("/FoodAnalysis")}
+    >
+      🥗 {t("foodAnalysis")}
+    </button>
 
-          <button
-            className="menu-item"
-            onClick={() => navigate("/ExerciseRecommendation")}
-          >
-            💪 Exercise
-          </button>
+    <button
+      className="menu-item"
+      onClick={() => navigate("/ExerciseRecommendation")}
+    >
+      💪 {t("exercise")}
+    </button>
 
-          <button
-            className="menu-item"
-            onClick={() => navigate("/Settings")}
-          >
-            ⚙️ Settings
-          </button>
-        </div>
+    <button
+      className="menu-item"
+      onClick={() => navigate("/Settings")}
+    >
+      ⚙️ {t("settings")}
+    </button>
+  </div>
 
-        <button
-          className="logout-btn"
-          onClick={handleLogout}
-        >
-          🚪 Logout
-        </button>
-      </aside>
+  <button
+    className="logout-btn"
+    onClick={handleLogout}
+  >
+    🚪 {t("logout")}
+  </button>
+</aside>
 
       {/* Main Content */}
       <main className="main-content">
@@ -210,7 +224,7 @@ setUser(savedUser);
             <p>Your personalized health dashboard</p>
           </div>
 
-          <div className="profile">
+          {/* <div className="profile">
             <div className="avatar">
               {(user?.name || "User").charAt(0).toUpperCase()}
             </div>
@@ -219,7 +233,7 @@ setUser(savedUser);
               <strong>{user?.name || "User"}</strong>
               <small>{user?.email || "No email available"}</small>
             </div>
-          </div>
+          </div> */}
         </header>
 
         {/* Today's Consumed Data Progress Cards */}
@@ -241,14 +255,13 @@ setUser(savedUser);
               <div
                 className="bg-orange-500 h-2 rounded-full"
                 style={{
-                  width: `${
-                    Math.min(
-                      ((summary?.calories?.consumed || 0) /
-                        (summary?.calories?.target || caloriesGoal)) *
-                        100,
-                      100
-                    )
-                  }%`,
+                  width: `${Math.min(
+                    ((summary?.calories?.consumed || 0) /
+                      (summary?.calories?.target || caloriesGoal)) *
+                    100,
+                    100
+                  )
+                    }%`,
                 }}
               ></div>
             </div>
@@ -270,14 +283,13 @@ setUser(savedUser);
               <div
                 className="bg-red-500 h-2 rounded-full"
                 style={{
-                  width: `${
-                    Math.min(
-                      ((summary?.protein?.consumed || 0) /
-                        (summary?.protein?.target || proteinGoal)) *
-                        100,
-                      100
-                    )
-                  }%`,
+                  width: `${Math.min(
+                    ((summary?.protein?.consumed || 0) /
+                      (summary?.protein?.target || proteinGoal)) *
+                    100,
+                    100
+                  )
+                    }%`,
                 }}
               ></div>
             </div>
@@ -299,14 +311,13 @@ setUser(savedUser);
               <div
                 className="bg-blue-500 h-2 rounded-full"
                 style={{
-                  width: `${
-                    Math.min(
-                      ((summary?.water?.consumed || 0) /
-                        (summary?.water?.target || waterIntake)) *
-                        100,
-                      100
-                    )
-                  }%`,
+                  width: `${Math.min(
+                    ((summary?.water?.consumed || 0) /
+                      (summary?.water?.target || waterIntake)) *
+                    100,
+                    100
+                  )
+                    }%`,
                 }}
               ></div>
             </div>

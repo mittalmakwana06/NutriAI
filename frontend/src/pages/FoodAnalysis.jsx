@@ -53,49 +53,49 @@ export default function FoodAnalysis() {
     }
   };
 
-  const handleSaveToDashboard = async () => {
-    try {
-      const token = localStorage.getItem("token");
+ 
+const handleSaveToDashboard = async () => {
+  try {
+    const token = localStorage.getItem("token");
 
-      if (!token) {
-        alert("Token nahi mila! Please dobara login karein.");
-        navigate("/login");
-        return;
-      }
-      //const token = localStorage.getItem("token");
-
-      console.log("Token exists:", !!token);
-      console.log("Token parts:", token?.split(".").length);
-      await axios.post(
-        "https://nutriai-1-17bo.onrender.com/api/foods",
-        {
-          name: result?.name || result?.foodName,
-          calories: result?.calories,
-          protein: result?.protein,
-          carbohydrates: result?.carbs || result?.carbohydrates,
-          fats: result?.fat || result?.fats,
-          servingSize: result?.servingSize || "1 serving"
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}` // Yahan Bearer space token hona zaroori hai
-          }
-        }
-      );
-
-      alert("Food added successfully to your dashboard!");
-      navigate("/dashboard");
-    } catch (error) {
-      console.error("Error saving food:", error);
-      console.log("Status:", error.response?.status);
-      console.log("Backend error:", error.response?.data);
-      if (error.response?.status === 401) {
-        alert("Unauthorized: Token invalid ya expire hai.");
-      } else {
-        alert("Food save karne me error aaya.");
-      }
+    if (!token) {
+      alert("Token nahi mila! Please dobara login karein.");
+      navigate("/login");
+      return;
     }
-  };
+
+    await axios.post(
+      "http://localhost:5000/api/foods",
+      {
+        name: result?.name || result?.foodName,
+        calories: result?.calories,
+        protein: result?.protein,
+        carbohydrates: result?.carbs || result?.carbohydrates,
+        fats: result?.fat || result?.fats,
+        servingSize: result?.servingSize || "1 serving",
+        date: new Date().toISOString()
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    alert("Food added successfully to your dashboard!");
+    navigate("/dashboard");
+  } catch (error) {
+    console.error("Error saving food:", error);
+    console.log("Backend error:", error.response?.data);
+
+    if (error.response?.status === 401) {
+      alert("Unauthorized: Token invalid ya expire hai.");
+    } else {
+      alert("Food save karne me error aaya.");
+    }
+  }
+};
+
   return (
     <div className="fa-container">
       <style>{`

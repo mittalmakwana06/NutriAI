@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { color } from 'three/tsl';
+import { API_BASE_URL } from "../services/api";
 
 export default function Nutrition() {
   const [data, setData] = useState(null);
@@ -15,7 +16,7 @@ export default function Nutrition() {
   try {
     const token = localStorage.getItem('token');
     // Cache bust karne ke liye timestamp query parameter add karein
-    const res = await axios.get(`https://nutriai-1-17bo.onrender.com/api/nutrition/recommendation?t=${Date.now()}`, {
+   const res = await axios.get(`${API_BASE_URL}/nutrition/recommendation?t=${Date.now()}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     setData(res.data);

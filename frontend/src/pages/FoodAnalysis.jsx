@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from "../services/api";
+import imageCompression from "browser-image-compression";
+import heic2any from "heic2any";
 
 export default function FoodAnalysis() {
   const [foodText, setFoodText] = useState('');
@@ -12,16 +14,65 @@ export default function FoodAnalysis() {
   const navigate = useNavigate();
 
   // Image File Handling
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
+  
+const handleImageChange = async (e) => {
+  let file = e.target.files[0];
+
+  if (!file) return;
+
+  try {
+    setError("");
+
+    // Check if image is HEIC / HEIF (iPhone format)
+    const isHEIC =
+      file.type === "image/heic" ||
+      file.type === "image/heif" ||
+      /\.(heic|heif)$/i.test(file.name);
+
+    // Convert HEIC to JPEG
+    if (isHEIC) {
+      const convertedBlob = await heic2any({
+        blob: file,
+        toType: "image/jpeg",
+        quality: 0.85,
+      });
+
+      const jpegBlob = Array.isArray(convertedBlob)
+        ? convertedBlob[0]
+        : convertedBlob;
+
+      file = new File(
+        [jpegBlob],
+        "food-image.jpg",
+        { type: "image/jpeg" }
+      );
     }
-  };
+
+    // Compress image
+    const options = {
+      maxSizeMB: 1,
+      maxWidthOrHeight: 1280,
+      useWebWorker: true,
+    };
+
+    const compressedFile = await imageCompression(file, options);
+
+    // Convert compressed image to Base64
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      setImagePreview(reader.result);
+    };
+
+    reader.readAsDataURL(compressedFile);
+
+  } catch (error) {
+    console.error("Image processing error:", error);
+    setImagePreview(null);
+    setError("Image upload failed. Please select another photo.");
+  }
+};
+
 
   // Submit Handler
   const handleAnalyze = async (e) => {
@@ -56,6 +107,7 @@ try {
 }
 };
 
+
 const handleSaveToDashboard = async () => {
   try {
     const token = localStorage.getItem("token");
@@ -70,11 +122,12 @@ const handleSaveToDashboard = async () => {
       `${API_BASE_URL}/foods`,
       {
         name: result?.name || result?.foodName,
-        calories: result?.calories,
-        protein: result?.protein,
-        carbohydrates: result?.carbs || result?.carbohydrates,
-        fats: result?.fat || result?.fats,
+        calories: Number(result?.calories) || 0,
+        protein: Number(result?.protein) || 0,
+        carbohydrates: Number(result?.carbs ?? result?.carbohydrates) || 0,
+        fats: Number(result?.fat ?? result?.fats) || 0,
         servingSize: result?.servingSize || "1 serving",
+        category: result?.category || "other",
         date: new Date().toISOString()
       },
       {
@@ -86,6 +139,7 @@ const handleSaveToDashboard = async () => {
 
     alert("Food added successfully to your dashboard!");
     navigate("/dashboard");
+
   } catch (error) {
     console.error("Error saving food:", error);
     console.log("Backend error:", error.response?.data);
@@ -93,10 +147,11 @@ const handleSaveToDashboard = async () => {
     if (error.response?.status === 401) {
       alert("Unauthorized: Token invalid ya expire hai.");
     } else {
-      alert("Food save karne me error aaya.");
+      alert(error.response?.data?.message || "Food save karne me error aaya.");
     }
   }
 };
+
 
   return (
     <div className="fa-container">

@@ -2,6 +2,16 @@ const mongoose = require("mongoose");
 
 const foodSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    date: {
+      type: Date,
+      default: Date.now, // Automatically aaj ki date save karega
+    },
+
     name: {
       type: String,
       required: true,
@@ -19,6 +29,10 @@ const foodSchema = new mongoose.Schema(
         "fruit",
         "vegetable",
         "beverage",
+        
+        
+        "dairy",
+
         "other",
       ],
     },

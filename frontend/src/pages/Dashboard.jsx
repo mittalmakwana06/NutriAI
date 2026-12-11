@@ -95,40 +95,122 @@ function Dashboard() {
     setMenuOpen(false);
   };
 
-  const caloriesGoal =
-    profile?.dailyCalories ||
-    profile?.targetCalories ||
-    (profile?.weight ? Math.round(profile.weight * 28) : 2000);
+  // const caloriesGoal =
+  //   profile?.dailyCalories ||
+  //   profile?.targetCalories ||
+  //   (profile?.weight ? Math.round(profile.weight * 28) : 2000);
 
-  const proteinGoal =
-    profile?.proteinGoal ||
-    (profile?.weight ? Math.round(profile.weight * 1.6) : 112);
+  // const proteinGoal =
+  //   profile?.proteinGoal ||
+  //   (profile?.weight ? Math.round(profile.weight * 1.6) : 112);
 
-  const waterIntake =
-    profile?.waterIntake ||
-    (profile?.weight ? (profile.weight * 0.035).toFixed(1) : 2.5);
+  // const waterIntake =
+  //   profile?.waterIntake ||
+  //   (profile?.weight ? (profile.weight * 0.035).toFixed(1) : 2.5);
 
-  // Filter only today's foods
-  const todayFoods = foods.filter((food) => {
-    const foodDate = new Date(food.date || food.createdAt);
+  // // Filter only today's foods
+  // const todayFoods = foods.filter((food) => {
+  //   const foodDate = new Date(food.date || food.createdAt);
 
-    return (
-      !isNaN(foodDate.getTime()) &&
-      foodDate.toDateString() === new Date().toDateString()
-    );
-  });
+  //   return (
+  //     !isNaN(foodDate.getTime()) &&
+  //     foodDate.toDateString() === new Date().toDateString()
+  //   );
+  // });
 
-  // Today's food totals
-  const totalCalories = todayFoods.reduce(
-    (total, food) => total + Number(food.calories || 0),
-    0
-  );
+  // // Today's food totals
+  // const totalCalories = todayFoods.reduce(
+  //   (total, food) => total + Number(food.calories || 0),
+  //   0
+  // );
 
-  const totalProtein = todayFoods.reduce(
-    (total, food) => total + Number(food.protein || 0),
-    0
-  );
+  // const totalProtein = todayFoods.reduce(
+  //   (total, food) => total + Number(food.protein || 0),
+  //   0
+  // );
+const ACTIVITY_MULTIPLIERS = {
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,
+  very_active: 1.9
+};
 
+const CALORIE_ADJUSTMENTS = {
+  weight_loss: 0.85,
+  weight_gain: 1.1,
+  muscle_gain: 1.08,
+  maintain_weight: 1,
+  general_fitness: 1
+};
+
+const PROTEIN_MULTIPLIERS = {
+  weight_loss: 1.8,
+  weight_gain: 1.6,
+  muscle_gain: 2.0,
+  maintain_weight: 1.4,
+  general_fitness: 1.2
+};
+
+const calculateNutritionGoals = (profile) => {
+  const { age, gender, height, weight, activityLevel, fitnessGoal } = profile || {};
+
+  if (!age || !height || !weight || !gender) {
+    throw new Error("Age, gender, height and weight are required.");
+  }
+
+  // Inputs: weight in kg, height in cm
+  const ageYears = Number(age);
+  const weightKg = Number(weight);
+  const heightCm = Number(height);
+
+  if (
+    !Number.isFinite(ageYears) ||
+    !Number.isFinite(weightKg) ||
+    !Number.isFinite(heightCm) ||
+    ageYears <= 0 ||
+    weightKg <= 0 ||
+    heightCm <= 0
+  ) {
+    throw new Error("Age, weight and height must be positive numbers.");
+  }
+
+  const normalizedGender = String(gender).toLowerCase();
+  if (!["male", "female"].includes(normalizedGender)) {
+    throw new Error("Gender must be 'male' or 'female'.");
+  }
+
+  const activityMultiplier = ACTIVITY_MULTIPLIERS[activityLevel];
+  if (!activityMultiplier) {
+    throw new Error(`Invalid activityLevel: ${activityLevel}`);
+  }
+
+  const adjustment = CALORIE_ADJUSTMENTS[fitnessGoal];
+  const proteinMultiplier = PROTEIN_MULTIPLIERS[fitnessGoal];
+  if (!adjustment || !proteinMultiplier) {
+    throw new Error(`Invalid fitnessGoal: ${fitnessGoal}`);
+  }
+
+  // Mifflin-St Jeor BMR
+  const bmr =
+    10 * weightKg +
+    6.25 * heightCm -
+    5 * ageYears +
+    (normalizedGender === "male" ? 5 : -161);
+
+  const maintenanceCalories = bmr * activityMultiplier;
+  const dailyCalories = Math.round(maintenanceCalories * adjustment);
+  const proteinGoal = Math.round(weightKg * proteinMultiplier);
+
+  return {
+    dailyCalories,
+    proteinGoal,
+    bmr: Math.round(bmr),
+    maintenanceCalories: Math.round(maintenanceCalories)
+  };
+};
+
+module.exports = calculateNutritionGoals;
   return (
     <div className="dashboard">
 

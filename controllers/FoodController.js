@@ -1,4 +1,6 @@
 console.log("TEST BACKEND CHANGE");
+const UserProfile = require("../models/UserProfile");
+const calculateNutritionGoals = require("../utils/nutritionCalculator");
 const mongoose = require("mongoose");
 const Food = require("../models/Food"); // Aapka updated Food model
 const User = require("../models/User"); // User model goals/targets ke liye
@@ -95,7 +97,33 @@ const analyzeFood = async (req, res) => {
 // 2. Analyzed food ko database me save karne ke liye (Create Food)
 const createFood = async (req, res) => {
   try {
-    const { name, calories, protein, carbohydrates, fats, servingSize, category } = req.body;
+    const {
+  name,
+  calories,
+  protein,
+  carbohydrates,
+  fats,
+  servingSize,
+  category
+} = req.body;
+
+const allowedCategories = [
+  "breakfast",
+  "lunch",
+  "dinner",
+  "snack",
+  "fruit",
+  "vegetable",
+  "beverage",
+  "dairy",
+  "other"
+];
+
+const safeCategory = allowedCategories.includes(
+  String(category || "").toLowerCase()
+)
+  ? String(category).toLowerCase()
+  : "other";
     
 const userId = req.user?.userId;
 console.log("REQ.USER DATA:", req.user);
@@ -114,7 +142,7 @@ console.log("USER ID:", req.user?.userId);
       carbohydrates,
       fats,
       servingSize: servingSize || "1 serving",
-      category: category || "other",
+      category: safeCategory,
       date: new Date()
     });
 
@@ -126,53 +154,97 @@ console.log("USER ID:", req.user?.userId);
 };
 
 // 3. Dashboard ke liye Aaj ka Total Summary calculate karna
+
+
 const getTodaySummary = async (req, res) => {
   try {
     console.log("BACKEND getTodaySummary CALLED");
+
     const userId = req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Unauthorized user."
+      });
+    }
+
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
     const endOfDay = new Date();
     endOfDay.setHours(23, 59, 59, 999);
 
+    console.log("SUMMARY USER ID:", userId);
+console.log("TODAY START:", startOfDay);
+console.log("TODAY END:", endOfDay);
+
+const allFoods = await Food.find({ userId });
+console.log("ALL USER FOODS:", allFoods);
+
     const logs = await Food.aggregate([
       {
         $match: {
           userId: new mongoose.Types.ObjectId(userId),
-          createdAt: { $gte: startOfDay, $lte: endOfDay }
+          date: {
+            $gte: startOfDay,
+            $lte: endOfDay
+          }
         }
       },
       {
         $group: {
           _id: null,
-          consumedCalories: { $sum: '$calories' },
-          consumedProtein: { $sum: '$protein' }
+          consumedCalories: { $sum: "$calories" },
+          consumedProtein: { $sum: "$protein" }
         }
       }
     ]);
 
-    const user = await User.findById(userId);
-    const consumed = logs[0] || { consumedCalories: 0, consumedProtein: 0 };
+    const profile = await UserProfile.findOne({ userId });
 
-    res.json({
-      calories: { 
-        target: user?.dailyCalories || 1820, 
-        consumed: consumed.consumedCalories 
+    if (
+      !profile ||
+      !profile.age ||
+      !profile.height ||
+      !profile.weight ||
+      !profile.gender
+    ) {
+      return res.status(400).json({
+        message: "Please complete your profile to calculate nutrition goals."
+      });
+    }
+
+    const goals = calculateNutritionGoals(profile);
+
+    const consumed = logs[0] || {
+      consumedCalories: 0,
+      consumedProtein: 0
+    };
+
+    return res.json({
+      calories: {
+        target: goals.dailyCalories,
+        consumed: consumed.consumedCalories
       },
-      protein: { 
-        target: user?.proteinGoal || 104, 
-        consumed: consumed.consumedProtein 
+      protein: {
+        target: goals.proteinGoal,
+        consumed: consumed.consumedProtein
       },
-      water: { 
-        target: 2.3, 
-        consumed: 0 
+      water: {
+        target: 2.3,
+        consumed: 0
       }
     });
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error("Dashboard Summary Error:", error);
+
+    return res.status(500).json({
+      message: error.message
+    });
   }
 };
+
 
 const getAllFoods = async (req, res) => {
   try {

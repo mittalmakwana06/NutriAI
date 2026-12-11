@@ -1,6 +1,6 @@
 console.log("TEST BACKEND CHANGE");
 const UserProfile = require("../models/UserProfile");
-const calculateNutritionGoals = require("../utils/nutritionCalculator");
+const calculateNutritionGoals = require("../backend/utils/nutritionCalculator");
 const mongoose = require("mongoose");
 const Food = require("../models/Food"); // Aapka updated Food model
 const User = require("../models/User"); // User model goals/targets ke liye
